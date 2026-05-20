@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+	<title>随机数生成器</title>
+	<style>
+		@import url('https://fonts.googleapis.cn/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+		:root {
+			--primary: #6366f1;
+			--primary-dark: #4f46e5;
+			--primary-light: #818cf8;
+			--secondary: #ec4899;
+			--accent: #f59e0b;
+			--bg-dark: #0f172a;
+			--bg-card: #1e293b;
+			--bg-card-hover: #334155;
+			--text-primary: #f8fafc;
+			--text-secondary: #94a3b8;
+			--text-muted: #64748b;
+			--border: #334155;
+			--success: #10b981;
+			--error: #ef4444;
+			--warning: #f59e0b;
+		}
+
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+			-webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+            user-select: none;
+		}
+
+		body {
+			font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+			background: var(--bg-dark);
+			color: var(--text-primary);
+			min-height: 100vh;
+			overflow-x: hidden;
+		}
+
+		.bg-animation {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			z-index: -1;
+			overflow: hidden;
+		}
+
+		.bg-animation::before {
+			content: '';
+			position: absolute;
+			top: -50%;
+			left: -50%;
+			width: 200%;
+			height: 200%;
+			background:
+				radial-gradient(circle at 20% 80%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+				radial-gradient(circle at 80% 20%, rgba(236, 72, 153, 0.15) 0%, transparent 50%),
+				radial-gradient(circle at 40% 40%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+			animation: bgFloat 20s ease-in-out infinite;
+		}
+
+		@keyframes bgFloat {
+			0%, 100% { transform: translate(0, 0) rotate(0deg); }
+			33% { transform: translate(2%, 2%) rotate(1deg); }
+			66% { transform: translate(-1%, 1%) rotate(-1deg); }
+		}
+
+		.particles {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			pointer-events: none;
+			z-index: -1;
+		}
+
+		.particle {
+			position: absolute;
+			width: 4px;
+			height: 4px;
+			background: var(--primary-light);
+			border-radius: 50%;
+			opacity: 0.3;
+			animation: particleFloat 15s infinite ease-in-out;
+		}
+
+		.particle:nth-child(1) { left: 10%; animation-delay: 0s; }
+		.particle:nth-child(2) { left: 20%; animation-delay: 2s; }
+		.particle:nth-child(3) { left: 35%; animation-delay: 4s; }
+		.particle:nth-child(4) { left: 50%; animation-delay: 1s; }
+		.particle:nth-child(5) { left: 65%; animation-delay: 3s; }
+		.particle:nth-child(6) { left: 80%; animation-delay: 5s; }
+		.particle:nth-child(7) { left: 90%; animation-delay: 2.5s; }
+
+		@keyframes particleFloat {
+			0%, 100% { transform: translateY(100vh) scale(0); opacity: 0; }
+			10% { opacity: 0.3; }
+			90% { opacity: 0.3; }
+			100% { transform: translateY(-100vh) scale(1); opacity: 0; }
+		}
+
+		.container {
+			max-width: 1200px;
+			margin: 0 auto;
+			padding: 1rem;
+			width: 100%;
+		}
+
+		.header {
+			text-align: center;
+			margin-bottom: 1.5rem;
+			animation: fadeInDown 0.8s ease-out;
+		}
+
+		@keyframes fadeInDown {
+			from { opacity: 0; transform: translateY(-30px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+
+		.header h1 {
+			font-size: clamp(1.5rem, 5vw, 2.5rem);
+			font-weight: 700;
+			background: linear-gradient(135deg, var(--primary-light), var(--secondary), var(--accent));
+			-webkit-background-clip: text;
+			-webkit-text-fill-color: transparent;
+			background-clip: text;
+			margin-bottom: 0.3rem;
+			letter-spacing: 0.05em;
+		}
+
+		.header p {
+			color: var(--text-secondary);
+			font-size: clamp(0.8rem, 2.5vw, 1rem);
+		}
+
+		.main-layout {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 1rem;
+			animation: fadeIn 1s ease-out 0.3s both;
+		}
+
+		@keyframes fadeIn {
+			from { opacity: 0; transform: translateY(20px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+
+		@media (max-width: 900px) {
+			.main-layout {
+				grid-template-columns: 1fr;
+				gap: 1rem;
+			}
+		}
+
+		@media (max-width: 600px) {
+			.container {
+				padding: 0.75rem;
+			}
+			.main-layout {
+				gap: 0.75rem;
+			}
+		}
+
+		.card {
+			background: var(--bg-card);
+			border: 1px solid var(--border);
+			border-radius: clamp(12px, 3vw, 20px);
+			padding: clamp(1rem, 3vw, 1.5rem);
+			transition: all 0.3s ease;
+			position: relative;
+			overflow: hidden;
+			overflow-x: auto;
+			max-width: 100%;
+		}
+
+		.card * {
+			max-width: 100%;
+			overflow-wrap: break-word;
+		}
+
+		.card::before {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: 0;
+			right: 0;
+			height: 3px;
+			background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent));
+			opacity: 0;
+			transition: opacity 0.3s ease;
+		}
+
+		.card:hover::before {
+			opacity: 1;
+		}
+
+		.card:hover {
+			border-color: var(--primary-light);
+			transform: translateY(-2px);
+			box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+		}
+
+		.card-title {
+			font-size: clamp(1rem, 2.5vw, 1.2rem);
+			font-weight: 600;
+			margin-bottom: clamp(0.75rem, 2vw, 1rem);
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.card-title svg {
+			width: clamp(20px, 4vw, 24px);
+			height: clamp(20px, 4vw, 24px);
+			color: var(--primary-light);
+			flex-shrink: 0;
+		}
+
+		.result-area {
+			min-height: clamp(100px, 25vw, 180px);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			background: rgba(0, 0, 0, 0.2);
+			border-radius: clamp(10px, 2vw, 16px);
+			margin-bottom: clamp(0.75rem, 2vw, 1rem);
+			position: relative;
+			overflow: hidden;
+		}
+
+		.card .btn-group {
+			margin-bottom: 1rem;
+		}
+
+		#resultCard .stats {
+			margin-top: 0.75rem;
+			margin-bottom: 0.75rem;
+		}
+
+		#resultCard .drawn-section,
+		#resultCard .data-list-section {
+			margin-top: 0.5rem;
+		}
+
+		#resultCard .drawn-section h4,
+		#resultCard .data-list-section h4 {
+			font-size: 0.85rem;
+			color: var(--text-secondary);
+			margin-bottom: 0.4rem;
+		}
+
+		#resultCard .drawn-list,
+		#resultCard .data-list {
+			max-height: 100px;
+			overflow-y: auto;
+		}
+
+		.result-text {
+			font-size: clamp(1.5rem, 8vw, 3rem);
+			font-weight: 700;
+			text-align: center;
+			padding: 1rem;
+			transition: all 0.3s ease;
+			word-break: break-all;
+			line-height: 1.3;
+		}
+
+		.result-text.empty {
+			color: var(--text-muted);
+			font-size: clamp(0.9rem, 3vw, 1.2rem);
+		}
+
+		.result-text.animating {
+			animation: resultPop 0.5s ease-out;
+		}
+
+		@keyframes resultPop {
+			0% { transform: scale(0.5); opacity: 0; }
+			50% { transform: scale(1.2); }
+			100% { transform: scale(1); opacity: 1; }
+		}
+
+		.btn-group {
+			display: flex;
+			gap: clamp(0.5rem, 2vw, 1rem);
+			flex-wrap: wrap;
+		}
+
+		.btn {
+			flex: 1;
+			min-width: clamp(100px, 40%, 120px);
+			padding: clamp(0.75rem, 2.5vw, 1rem) clamp(1rem, 3vw, 1.5rem);
+			border: none;
+			border-radius: clamp(8px, 2vw, 12px);
+			font-size: clamp(0.85rem, 2.5vw, 1rem);
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
+			position: relative;
+			overflow: hidden;
+			white-space: nowrap;
+		}
+
+		.btn svg {
+			width: clamp(16px, 4vw, 20px);
+			height: clamp(16px, 4vw, 20px);
+			flex-shrink: 0;
+		}
+
+		@media (max-width: 480px) {
+			.btn-group {
+				flex-direction: column;
+			}
+
+			.btn {
+				min-width: 100%;
+				flex-direction: row;
+			}
+		}
+
+		.btn::before {
+			content: '';
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: 0;
+			height: 0;
+			background: rgba(255, 255, 255, 0.2);
+			border-radius: 50%;
+			transform: translate(-50%, -50%);
+			transition: width 0.6s, height 0.6s;
+		}
+
+		.btn:active::before {
+			width: 300px;
+			height: 300px;
+		}
+
+		.btn-primary {
+			background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+			color: white;
+			box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+		}
+
+		.btn-primary:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 8px 25px rgba(99, 102, 241, 0.5);
+		}
+
+		.btn-primary:active {
+			transform: translateY(0);
+		}
+
+		.btn-secondary {
+			background: var(--bg-card-hover);
+			color: var(--text-primary);
+			border: 1px solid var(--border);
+		}
+
+		.btn-secondary:hover {
+			background: var(--border);
+			border-color: var(--primary-light);
+		}
+
+		.btn-danger {
+			background: rgba(239, 68, 68, 0.2);
+			color: var(--error);
+			border: 1px solid var(--error);
+		}
+
+		.btn-danger:hover {
+			background: var(--error);
+			color: white;
+		}
+
+		.btn-warning {
+			background: rgba(245, 158, 11, 0.2);
+			color: var(--warning);
+			border: 1px solid var(--warning);
+		}
+
+		.btn-warning:hover {
+			background: var(--warning);
+			color: white;
+		}
+
+		.projects-section {
+			animation: fadeIn 1s ease-out 0.5s both;
+		}
+
+		.project-tabs {
+			display: flex;
+			gap: 0.5rem;
+			margin-bottom: 1rem;
+			flex-wrap: wrap;
+		}
+
+		.project-tab {
+			padding: 0.6rem 1rem;
+			background: var(--bg-card-hover);
+			border: 2px solid transparent;
+			border-radius: 10px;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			color: var(--text-secondary);
+			font-size: 0.9rem;
+		}
+
+		.project-tab:hover {
+			background: var(--border);
+			color: var(--text-primary);
+		}
+
+		.project-tab.active {
+			background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+			color: white;
+			border-color: var(--primary-light);
+			box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+		}
+
+		.project-tab .delete-btn {
+			width: 22px;
+			height: 22px;
+			min-width: 22px;
+			border-radius: 50%;
+			background: rgba(239, 68, 68, 0.3);
+			border: none;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			opacity: 1;
+			transition: all 0.3s ease;
+		}
+
+		.project-tab .delete-btn:hover {
+			background: var(--error);
+			transform: scale(1.1);
+		}
+
+		.project-tab .delete-btn svg {
+			width: 12px;
+			height: 12px;
+		}
+
+		.add-project-form {
+			display: flex;
+			gap: 0.5rem;
+			margin-bottom: 1rem;
+			flex-wrap: wrap;
+		}
+
+		.add-project-form input {
+			flex: 1;
+			min-width: 150px;
+			padding: 0.8rem 1rem;
+			background: rgba(0, 0, 0, 0.2);
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			color: var(--text-primary);
+			font-size: 0.95rem;
+			transition: all 0.3s ease;
+		}
+
+		.add-project-form input:focus {
+			outline: none;
+			border-color: var(--primary-light);
+			box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+		}
+
+		.add-project-form input::placeholder {
+			color: var(--text-muted);
+		}
+
+		.data-input-section {
+			margin-top: 1rem;
+		}
+
+		.data-input-section textarea {
+			width: 100%;
+			height: 150px;
+			padding: 1rem;
+			background: rgba(0, 0, 0, 0.2);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			color: var(--text-primary);
+			font-size: 0.95rem;
+			font-family: inherit;
+			resize: vertical;
+			transition: all 0.3s ease;
+		}
+
+		.data-input-section textarea:focus {
+			outline: none;
+			border-color: var(--primary-light);
+			box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+		}
+
+		.data-input-section textarea::placeholder {
+			color: var(--text-muted);
+		}
+
+		.options-section {
+			display: flex;
+			align-items: center;
+			gap: 1rem;
+			margin-top: 1rem;
+			flex-wrap: wrap;
+		}
+
+		.checkbox-wrapper {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.checkbox-wrapper input {
+			display: none;
+		}
+
+		.checkbox-custom {
+			width: 22px;
+			height: 22px;
+			border: 2px solid var(--border);
+			border-radius: 6px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transition: all 0.3s ease;
+		}
+
+		.checkbox-wrapper:hover .checkbox-custom {
+			border-color: var(--primary-light);
+		}
+
+		.checkbox-wrapper input:checked + .checkbox-custom {
+			background: var(--primary);
+			border-color: var(--primary);
+		}
+
+		.checkbox-custom svg {
+			width: 14px;
+			height: 14px;
+			color: white;
+			opacity: 0;
+			transform: scale(0);
+			transition: all 0.2s ease;
+		}
+
+		.checkbox-wrapper input:checked + .checkbox-custom svg {
+			opacity: 1;
+			transform: scale(1);
+		}
+
+		.checkbox-label {
+			color: var(--text-secondary);
+			font-size: 0.9rem;
+		}
+
+		.stats {
+			display: flex;
+			gap: 1rem;
+			margin-top: 1rem;
+			flex-wrap: wrap;
+		}
+
+		.stat-item {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			padding: 0.5rem 0.8rem;
+			background: rgba(99, 102, 241, 0.1);
+			border-radius: 8px;
+			font-size: 0.9rem;
+		}
+
+		.stat-item .stat-value {
+			font-weight: 700;
+			color: var(--primary-light);
+		}
+
+		.drawn-section {
+			margin-top: 1rem;
+		}
+
+		.drawn-section h4 {
+			font-size: 0.9rem;
+			color: var(--text-secondary);
+			margin-bottom: 0.5rem;
+		}
+
+		.drawn-list {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			max-height: 120px;
+			overflow-y: auto;
+		}
+
+		.drawn-item {
+			padding: 0.4rem 0.8rem;
+			background: rgba(16, 185, 129, 0.2);
+			color: var(--success);
+			border-radius: 6px;
+			font-size: 0.85rem;
+			font-weight: 500;
+			cursor: pointer;
+			transition: all 0.2s ease;
+			user-select: none;
+		}
+
+		.drawn-item:hover {
+			background: rgba(16, 185, 129, 0.4);
+			transform: scale(1.05);
+		}
+
+		.drawn-item:active {
+			transform: scale(0.95);
+		}
+
+		.data-list-section {
+			margin-top: 1rem;
+		}
+
+		.data-list-section h4 {
+			font-size: 0.9rem;
+			color: var(--text-secondary);
+			margin-bottom: 0.5rem;
+		}
+
+		.data-list {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			max-height: 150px;
+			overflow-y: auto;
+		}
+
+		.data-item {
+			padding: 0.4rem 0.8rem;
+			background: var(--bg-card-hover);
+			border-radius: 6px;
+			font-size: 0.85rem;
+		}
+
+		.data-list::-webkit-scrollbar,
+		.drawn-list::-webkit-scrollbar {
+			width: 6px;
+		}
+
+		.data-list::-webkit-scrollbar-track,
+		.drawn-list::-webkit-scrollbar-track {
+			background: transparent;
+		}
+
+		.data-list::-webkit-scrollbar-thumb,
+		.drawn-list::-webkit-scrollbar-thumb {
+			background: var(--border);
+			border-radius: 3px;
+		}
+
+		.number-generator {
+			margin-top: 1rem;
+			padding: 1rem;
+			background: rgba(99, 102, 241, 0.1);
+			border: 1px solid rgba(99, 102, 241, 0.3);
+			border-radius: 12px;
+		}
+
+		.number-generator-title {
+			font-size: 1rem;
+			font-weight: 600;
+			color: var(--primary-light);
+			margin-bottom: 1rem;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+
+		.number-generator-title svg {
+			width: 20px;
+			height: 20px;
+		}
+
+		.number-inputs {
+			display: flex;
+			gap: 1rem;
+			flex-wrap: wrap;
+			margin-bottom: 1rem;
+		}
+
+		.number-input-group {
+			flex: 1;
+			min-width: 140px;
+		}
+
+		.number-input-label {
+			display: block;
+			font-size: 0.85rem;
+			color: var(--text-secondary);
+			margin-bottom: 0.5rem;
+		}
+
+		.number-input-combo {
+			display: flex;
+			align-items: stretch;
+			background: var(--bg-card-hover);
+			border-radius: 10px;
+			overflow: hidden;
+			border: 1px solid var(--border);
+			height: 48px;
+		}
+
+		.number-input-combo:focus-within {
+			border-color: var(--primary-light);
+			box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+		}
+
+		.number-btn {
+			width: 44px;
+			min-width: 44px;
+			background: var(--bg-card-hover);
+			border: none;
+			color: var(--text-secondary);
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			transition: all 0.2s ease;
+			flex-shrink: 0;
+		}
+
+		.number-btn:hover {
+			background: var(--border);
+			color: var(--text-primary);
+		}
+
+		.number-btn:active {
+			background: var(--primary);
+			color: white;
+		}
+
+		.number-btn svg {
+			width: 18px;
+			height: 18px;
+		}
+
+		.number-display {
+			flex: 1;
+			background: rgba(0, 0, 0, 0.3);
+			border: none;
+			color: white;
+			font-size: 1.1rem;
+			font-weight: 700;
+			text-align: center;
+			min-width: 0;
+			padding: 0 0.5rem;
+		}
+
+		.number-display:focus {
+			outline: none;
+		}
+
+		.generate-btn {
+			width: 100%;
+			padding: 0.8rem 1.5rem;
+			background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+			border: none;
+			border-radius: 10px;
+			color: white;
+			font-size: 1rem;
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
+		}
+
+		.generate-btn:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 8px 25px rgba(99, 102, 241, 0.5);
+		}
+
+		.generate-btn:active {
+			transform: translateY(0);
+		}
+
+		.generate-btn svg {
+			width: 20px;
+			height: 20px;
+		}
+
+		.confirm-btn {
+			width: 100%;
+			padding: 0.8rem 1.5rem;
+			background: linear-gradient(135deg, var(--success), #059669);
+			border: none;
+			border-radius: 10px;
+			color: white;
+			font-size: 1rem;
+			font-weight: 600;
+			cursor: pointer;
+			transition: all 0.3s ease;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
+			white-space: nowrap;
+			overflow: visible;
+		}
+
+		.confirm-btn:hover {
+			transform: translateY(-2px);
+			box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+		}
+
+		.confirm-btn:active {
+			transform: translateY(0);
+		}
+
+		.confirm-btn svg {
+			width: 20px;
+			height: 20px;
+			flex-shrink: 0;
+		}
+
+		@media (max-width: 480px) {
+			.confirm-btn,
+			.generate-btn {
+				font-size: 0.95rem;
+				padding: 0.75rem 1rem;
+			}
+
+			.confirm-btn svg,
+			.generate-btn svg {
+				width: 18px;
+				height: 18px;
+			}
+		}
+
+		#stats {
+			display: none;
+		}
+
+		#stats.visible {
+			display: flex;
+		}
+
+		.card.selected {
+			border-color: var(--primary-light);
+		}
+
+		.toast {
+			position: fixed;
+			bottom: clamp(1rem, 5vw, 2rem);
+			left: 50%;
+			transform: translateX(-50%) translateY(100px);
+			padding: 1rem 1.5rem;
+			background: var(--bg-card);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			color: var(--text-primary);
+			font-size: 0.95rem;
+			z-index: 10000;
+			opacity: 0;
+			transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+			max-width: calc(100% - 2rem);
+		}
+
+		.toast.show {
+			opacity: 1;
+			transform: translateX(-50%) translateY(0);
+		}
+
+		.toast.success {
+			border-color: var(--success);
+		}
+
+		.toast.error {
+			border-color: var(--error);
+		}
+
+		.toast svg {
+			width: 20px;
+			height: 20px;
+			min-width: 20px;
+		}
+
+		.toast.success svg {
+			color: var(--success);
+		}
+
+		.toast.error svg {
+			color: var(--error);
+		}
+
+		.toast span {
+			white-space: nowrap;
+		}
+
+		.hidden {
+			display: none !important;
+		}
+
+		@media (max-width: 480px) {
+			* {
+				overflow-wrap: break-word;
+			}
+
+			.card {
+				overflow-x: hidden;
+			}
+
+			.btn {
+				text-overflow: ellipsis;
+			}
+
+			.btn span,
+			.confirm-btn span,
+			.generate-btn span {
+				display: inline-block;
+				text-align: center;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<div class="bg-animation"></div>
+	<div class="particles">
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+		<div class="particle"></div>
+	</div>
+
+	<div class="container">
+		<header class="header">
+			<h1>随机数生成器</h1>
+			<p>快速随机生成列表中的任意一项</p>
+		</header>
+
+				<main class="main-layout">
+			<div class="card selected" id="resultCard">
+				<div class="card-title">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<path d="M12 2L2 7l10 5 10-5-10-5z"/>
+						<path d="M2 17l10 5 10-5"/>
+						<path d="M2 12l10 5 10-5"/>
+					</svg>
+					生成结果
+				</div>
+
+				<div class="result-area">
+					<div class="result-text empty" id="resultText">点击下方按钮开始生成</div>
+				</div>
+
+				<div class="btn-group">
+					<button class="btn btn-warning" id="undoBtn" title="撤销上一次生成">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<polyline points="1 4 1 10 7 10"/>
+							<path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+						</svg>
+						<span>撤销</span>
+					</button>
+					<button class="btn btn-primary" id="drawBtn">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+							<polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+							<line x1="12" y1="22.08" x2="12" y2="12"/>
+						</svg>
+						<span>单次生成</span>
+					</button>
+					<button class="btn btn-secondary" id="resetBtn">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<polyline points="23 4 23 10 17 10"/>
+							<polyline points="1 20 1 14 7 14"/>
+							<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+						</svg>
+						<span>重置</span>
+					</button>
+				</div>
+				<div class="stats" id="stats">
+					<div class="stat-item">
+						<span>总计:</span>
+						<span class="stat-value" id="totalCount">0</span>
+					</div>
+					<div class="stat-item">
+						<span>已抽:</span>
+						<span class="stat-value" id="drawnCount">0</span>
+					</div>
+					<div class="stat-item">
+						<span>剩余:</span>
+						<span class="stat-value" id="remainingCount">0</span>
+					</div>
+				</div>
+
+				<div class="drawn-section" id="drawnSection" style="display: none;">
+					<h4>已生成:</h4>
+					<div class="drawn-list" id="drawnList"></div>
+				</div>
+
+				<div class="data-list-section" id="dataListSection" style="display: none;">
+					<h4>数据列表:</h4>
+					<div class="data-list" id="dataList"></div>
+				</div>
+			</div>
+
+			<div class="card" id="dataCard">
+				<div class="card-title">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+						<polyline points="14 2 14 8 20 8"/>
+						<line x1="16" y1="13" x2="8" y2="13"/>
+						<line x1="16" y1="17" x2="8" y2="17"/>
+					</svg>
+					数据管理
+				</div>
+
+				<div class="projects-section">
+					<div class="project-tabs" id="projectTabs"></div>
+
+					<div class="add-project-form">
+						<input type="text" id="newProjectInput" placeholder="输入新项目名称..." />
+						<button class="btn btn-secondary" id="addProjectBtn">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+								<line x1="12" y1="5" x2="12" y2="19"/>
+								<line x1="5" y1="12" x2="19" y2="12"/>
+							</svg>
+							<span>添加</span>
+						</button>
+					</div>
+				</div>
+
+				<div class="number-generator">
+					<div class="number-generator-title">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+							<line x1="4" y1="10" x2="20" y2="10"/>
+							<line x1="10" y1="4" x2="10" y2="20"/>
+						</svg>
+						快速生成数字序列
+					</div>
+
+					<div class="number-inputs">
+						<div class="number-input-group">
+							<label class="number-input-label">最小值</label>
+							<div class="number-input-combo">
+								<button class="number-btn decrease-btn" data-target="minValue" title="减1">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<polyline points="6 9 12 15 18 9"/>
+									</svg>
+								</button>
+								<input type="number" class="number-display" id="minValue" value="1" min="1" />
+								<button class="number-btn increase-btn" data-target="minValue" title="加1">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<polyline points="18 15 12 9 6 15"/>
+									</svg>
+								</button>
+							</div>
+						</div>
+
+						<div class="number-input-group">
+							<label class="number-input-label">最大值</label>
+							<div class="number-input-combo">
+								<button class="number-btn decrease-btn" data-target="maxValue" title="减1">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<polyline points="6 9 12 15 18 9"/>
+									</svg>
+								</button>
+								<input type="number" class="number-display" id="maxValue" value="10" min="1" />
+								<button class="number-btn increase-btn" data-target="maxValue" title="加1">
+									<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+										<polyline points="18 15 12 9 6 15"/>
+									</svg>
+								</button>
+							</div>
+						</div>
+					</div>
+
+					<button class="generate-btn" id="generateNumbersBtn">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+							<polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+							<line x1="12" y1="22.08" x2="12" y2="12"/>
+						</svg>
+						<span>生成数字序列</span>
+					</button>
+				</div>
+
+				<div class="data-input-section">
+					<div class="card-title" style="margin-bottom: 0.75rem;">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 18px; height: 18px;">
+							<line x1="8" y1="6" x2="21" y2="6"/>
+							<line x1="8" y1="12" x2="21" y2="12"/>
+							<line x1="8" y1="18" x2="21" y2="18"/>
+							<line x1="3" y1="6" x2="3.01" y2="6"/>
+							<line x1="3" y1="12" x2="3.01" y2="12"/>
+							<line x1="3" y1="18" x2="3.01" y2="18"/>
+						</svg>
+						数据输入
+					</div>
+					<textarea id="dataInput" placeholder="请输入要生成的数据，每行一个"></textarea>
+				</div>
+
+				<button class="confirm-btn" id="confirmDataBtn" style="margin-top: 1rem;">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<polyline points="20 6 9 17 4 12"/>
+					</svg>
+					<span>确认数据</span>
+				</button>
+
+				<div class="options-section" id="optionsSection" style="display: none;">
+					<label class="checkbox-wrapper">
+						<input type="checkbox" id="noRepeatCheckbox" />
+						<div class="checkbox-custom">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+								<polyline points="20 6 9 17 4 12"/>
+							</svg>
+						</div>
+						<span class="checkbox-label">不重复生成</span>
+					</label>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<div class="toast" id="toast">
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+			<circle cx="12" cy="12" r="10" />
+			<line x1="12" y1="8" x2="12" y2="12" />
+			<line x1="12" y1="16" x2="12.01" y2="16" />
+		</svg>
+		<span id="toastMessage"></span>
+	</div>
+
+	<script>
+		class RandomPickerApp {
+			constructor() {
+				this.projects = this.loadProjects();
+				this.currentProjectId = this.getCurrentProjectId();
+
+				if (Object.keys(this.projects).length === 0) {
+					this.createProject('默认项目');
+				}
+
+				this.initElements();
+				this.initEventListeners();
+				this.render();
+			}
+
+			loadProjects() {
+				const stored = localStorage.getItem('randomPickerProjects');
+				return stored ? JSON.parse(stored) : {};
+			}
+
+			saveProjects() {
+				localStorage.setItem('randomPickerProjects', JSON.stringify(this.projects));
+			}
+
+			getCurrentProjectId() {
+				return localStorage.getItem('currentProjectId') || Object.keys(this.projects)[0];
+			}
+
+			setCurrentProjectId(id) {
+				localStorage.setItem('currentProjectId', id);
+				this.currentProjectId = id;
+			}
+
+			createProject(name) {
+				const id = Date.now().toString();
+				this.projects[id] = {
+					id,
+					name,
+					data: [],
+					drawnData: [],
+					noRepeat: false
+				};
+				this.saveProjects();
+				return id;
+			}
+
+			deleteProject(id, event) {
+				event.stopPropagation();
+				if (Object.keys(this.projects).length <= 1) {
+					showToast('至少需要保留一个项目', 'error');
+					return;
+				}
+
+				delete this.projects[id];
+				this.saveProjects();
+
+				if (this.currentProjectId === id) {
+					this.currentProjectId = Object.keys(this.projects)[0];
+					this.setCurrentProjectId(this.currentProjectId);
+				}
+
+				this.render();
+			}
+
+			selectProject(id) {
+				this.setCurrentProjectId(id);
+				this.render();
+			}
+
+			initElements() {
+				this.elements = {
+					resultText: document.getElementById('resultText'),
+					undoBtn: document.getElementById('undoBtn'),
+					drawBtn: document.getElementById('drawBtn'),
+					resetBtn: document.getElementById('resetBtn'),
+					projectTabs: document.getElementById('projectTabs'),
+					newProjectInput: document.getElementById('newProjectInput'),
+					addProjectBtn: document.getElementById('addProjectBtn'),
+					dataInput: document.getElementById('dataInput'),
+					confirmDataBtn: document.getElementById('confirmDataBtn'),
+					noRepeatCheckbox: document.getElementById('noRepeatCheckbox'),
+					optionsSection: document.getElementById('optionsSection'),
+					drawnSection: document.getElementById('drawnSection'),
+					dataListSection: document.getElementById('dataListSection'),
+					drawnList: document.getElementById('drawnList'),
+					dataList: document.getElementById('dataList'),
+					stats: document.getElementById('stats'),
+					totalCount: document.getElementById('totalCount'),
+					drawnCount: document.getElementById('drawnCount'),
+					remainingCount: document.getElementById('remainingCount'),
+					resultCard: document.getElementById('resultCard'),
+					dataCard: document.getElementById('dataCard'),
+					minValue: document.getElementById('minValue'),
+					maxValue: document.getElementById('maxValue'),
+					generateNumbersBtn: document.getElementById('generateNumbersBtn')
+				};
+			}
+
+			initEventListeners() {
+				this.elements.undoBtn.addEventListener('click', () => this.undo());
+
+				this.elements.drawBtn.addEventListener('click', () => this.draw());
+
+				this.elements.resetBtn.addEventListener('click', () => this.reset());
+
+				this.elements.addProjectBtn.addEventListener('click', () => {
+					const name = this.elements.newProjectInput.value.trim();
+					if (!name) {
+						showToast('请输入项目名称', 'error');
+						return;
+					}
+					const id = this.createProject(name);
+					this.setCurrentProjectId(id);
+					this.elements.newProjectInput.value = '';
+					this.render();
+					showToast('项目已创建', 'success');
+				});
+
+				this.elements.newProjectInput.addEventListener('keypress', (e) => {
+					if (e.key === 'Enter') {
+						this.elements.addProjectBtn.click();
+					}
+				});
+
+				this.elements.confirmDataBtn.addEventListener('click', () => {
+					this.confirmData();
+				});
+
+				this.elements.noRepeatCheckbox.addEventListener('change', () => {
+					const project = this.projects[this.currentProjectId];
+					project.noRepeat = this.elements.noRepeatCheckbox.checked;
+					this.saveProjects();
+					this.renderStats();
+				});
+
+				document.querySelectorAll('.decrease-btn').forEach(btn => {
+					btn.addEventListener('click', () => {
+						const targetId = btn.dataset.target;
+						const input = document.getElementById(targetId);
+						let value = parseInt(input.value) || 1;
+						if (value <= 1) {
+							showToast('最小值不能小于1', 'error');
+							return;
+						}
+						value -= 1;
+						input.value = value;
+					});
+				});
+
+				document.querySelectorAll('.increase-btn').forEach(btn => {
+					btn.addEventListener('click', () => {
+						const targetId = btn.dataset.target;
+						const input = document.getElementById(targetId);
+						let value = parseInt(input.value) || 1;
+						value += 1;
+						input.value = value;
+					});
+				});
+
+				this.elements.minValue.addEventListener('input', () => {
+					const value = parseInt(this.elements.minValue.value);
+					if (this.elements.minValue.value !== '' && (isNaN(value) || value < 1)) {
+						showToast('最小值不能小于1', 'error');
+					}
+				});
+
+				this.elements.minValue.addEventListener('blur', () => {
+					if (parseInt(this.elements.minValue.value) < 1 || isNaN(parseInt(this.elements.minValue.value))) {
+						this.elements.minValue.value = 1;
+					}
+				});
+
+				this.elements.maxValue.addEventListener('input', () => {
+					const value = parseInt(this.elements.maxValue.value);
+					if (this.elements.maxValue.value !== '' && (isNaN(value) || value < 1)) {
+						showToast('最大值不能小于1', 'error');
+					}
+				});
+
+				this.elements.maxValue.addEventListener('blur', () => {
+					if (parseInt(this.elements.maxValue.value) < 1 || isNaN(parseInt(this.elements.maxValue.value))) {
+						this.elements.maxValue.value = 1;
+					}
+				});
+
+				this.elements.generateNumbersBtn.addEventListener('click', () => {
+					this.generateNumbers();
+				});
+			}
+
+			generateNumbers() {
+				const min = parseInt(this.elements.minValue.value) || 1;
+				const max = parseInt(this.elements.maxValue.value) || 1;
+				const minVal = Math.min(min, max);
+				const maxVal = Math.max(min, max);
+
+				const numbers = [];
+				for (let i = minVal; i <= maxVal; i++) {
+					numbers.push(i.toString());
+				}
+
+				this.elements.dataInput.value = numbers.join('\n');
+			}
+
+			confirmData() {
+				const dataText = this.elements.dataInput.value.trim();
+				const project = this.projects[this.currentProjectId];
+
+				if (!dataText) {
+					project.data = [];
+				} else {
+					project.data = dataText.split('\n').map(d => d.trim()).filter(d => d);
+				}
+
+				project.drawnData = [];
+				this.saveProjects();
+				this.render();
+				showToast('数据已确认', 'success');
+			}
+
+			draw() {
+				const project = this.projects[this.currentProjectId];
+
+				if (project.data.length === 0) {
+					showToast('请先添加数据', 'error');
+					return;
+				}
+
+				let availableData = project.data;
+				if (project.noRepeat) {
+					availableData = project.data.filter(d => !project.drawnData.includes(d));
+					if (availableData.length === 0) {
+						showToast('所有数据已生成完毕', 'error');
+						return;
+					}
+				}
+
+				const randomIndex = Math.floor(Math.random() * availableData.length);
+				const selected = availableData[randomIndex];
+
+				if (project.noRepeat) {
+					project.drawnData.push(selected);
+					this.saveProjects();
+				}
+
+				this.elements.resultText.textContent = selected;
+				this.elements.resultText.classList.remove('empty');
+				this.elements.resultText.classList.add('animating');
+
+				setTimeout(() => {
+					this.elements.resultText.classList.remove('animating');
+				}, 500);
+
+				this.render();
+			}
+
+			reset() {
+				const project = this.projects[this.currentProjectId];
+				project.drawnData = [];
+				this.saveProjects();
+				this.elements.resultText.textContent = '点击下方按钮开始生成';
+				this.elements.resultText.classList.add('empty');
+				this.render();
+			}
+
+			undo() {
+				const project = this.projects[this.currentProjectId];
+
+				if (project.drawnData.length === 0) {
+					showToast('没有可撤销的记录', 'warning');
+					return;
+				}
+
+				const removedValue = project.drawnData.pop();
+				this.saveProjects();
+
+				if (project.drawnData.length > 0) {
+					this.elements.resultText.textContent = project.drawnData[project.drawnData.length - 1];
+					this.elements.resultText.classList.remove('empty');
+				} else {
+					this.elements.resultText.textContent = '点击下方按钮开始生成';
+					this.elements.resultText.classList.add('empty');
+				}
+
+				this.render();
+			}
+
+			undoByIndex(index, value) {
+				const project = this.projects[this.currentProjectId];
+
+				project.drawnData.splice(index, 1);
+				this.saveProjects();
+
+				if (project.drawnData.length > 0) {
+					this.elements.resultText.textContent = project.drawnData[project.drawnData.length - 1];
+					this.elements.resultText.classList.remove('empty');
+				} else {
+					this.elements.resultText.textContent = '点击下方按钮开始生成';
+					this.elements.resultText.classList.add('empty');
+				}
+
+				this.render();
+			}
+
+			render() {
+				this.renderProjectTabs();
+				this.renderCurrentProject();
+				this.renderStats();
+			}
+
+			renderProjectTabs() {
+				const container = this.elements.projectTabs;
+				container.innerHTML = '';
+
+				Object.values(this.projects).forEach(project => {
+					const tab = document.createElement('div');
+					tab.className = `project-tab${project.id === this.currentProjectId ? ' active' : ''}`;
+					tab.innerHTML = `
+						<span>${project.name}</span>
+						<button class="delete-btn" title="删除项目">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+								<line x1="18" y1="6" x2="6" y2="18"/>
+								<line x1="6" y1="6" x2="18" y2="18"/>
+							</svg>
+						</button>
+					`;
+
+					tab.addEventListener('click', (e) => {
+						if (!e.target.closest('.delete-btn')) {
+							this.selectProject(project.id);
+						}
+					});
+
+					tab.querySelector('.delete-btn').addEventListener('click', (e) => {
+						this.deleteProject(project.id, e);
+					});
+
+					container.appendChild(tab);
+				});
+			}
+
+			renderCurrentProject() {
+				const project = this.projects[this.currentProjectId];
+				if (!project) return;
+
+				const dataInput = this.elements.dataInput;
+				if (document.activeElement !== dataInput) {
+					dataInput.value = project.data.join('\n');
+				}
+
+				this.elements.noRepeatCheckbox.checked = project.noRepeat;
+
+				this.elements.optionsSection.style.display = project.data.length > 0 ? 'flex' : 'none';
+				this.elements.drawnSection.style.display = project.drawnData.length > 0 ? 'block' : 'none';
+				this.elements.dataListSection.style.display = project.data.length > 0 ? 'block' : 'none';
+
+				const self = this;
+				this.elements.drawnList.innerHTML = project.drawnData.map((d, index) =>
+					`<span class="drawn-item" data-index="${index}" data-value="${d}">${d}</span>`
+				).join('');
+
+				this.elements.drawnList.querySelectorAll('.drawn-item').forEach(item => {
+					item.addEventListener('click', function() {
+						const index = parseInt(this.dataset.index);
+						const value = this.dataset.value;
+						self.undoByIndex(index, value);
+					});
+				});
+
+				const remainingData = project.data.filter(d => !project.drawnData.includes(d));
+				this.elements.dataList.innerHTML = remainingData.map(d =>
+					`<div class="data-item">${d}</div>`
+				).join('');
+
+				this.elements.resultCard.classList.toggle('selected', true);
+			}
+
+			renderStats() {
+				const project = this.projects[this.currentProjectId];
+				if (!project) return;
+
+				const statsEl = this.elements.stats;
+				if (project.data.length === 0) {
+					statsEl.classList.remove('visible');
+					return;
+				}
+
+				statsEl.classList.add('visible');
+
+				this.elements.totalCount.textContent = project.data.length;
+				this.elements.drawnCount.textContent = project.drawnData.length;
+				this.elements.remainingCount.textContent =
+					project.noRepeat ? (project.data.length - project.drawnData.length) : project.data.length;
+			}
+		}
+
+		function showToast(message, type = 'success') {
+			const toast = document.getElementById('toast');
+			const toastMessage = document.getElementById('toastMessage');
+
+			toast.className = 'toast ' + type;
+			toastMessage.textContent = message;
+			toast.classList.add('show');
+
+			setTimeout(() => {
+				toast.classList.remove('show');
+			}, 2500);
+		}
+
+		document.addEventListener('DOMContentLoaded', () => {
+			window.app = new RandomPickerApp();
+		});
+	</script>
+</body>
+
+</html>
